@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Position Letter Frequency Explorer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' fill='%23000'/><text x='16' y='24' font-family='Georgia,serif' font-size='22' font-style='italic' text-anchor='middle' fill='%23fff'>f</text></svg>">
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #000000;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --border: #e5e5e5;
+      --bg: #fafafa;
+      --card: #fff;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .hero {
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0 0 4px 0;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .subtle {
+      margin: 8px 0 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .stats {
+      display: flex;
+      gap: 24px;
+    }
+
+    .stat {
+      text-align: right;
+    }
+
+    .stat .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat .value {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .control .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .data-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-size: 12px;
+      font-family: var(--mono);
+      padding: 2px 8px;
+      background: #f5f5f5;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status.ok {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .status.warn {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .button {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--ink);
+      font-family: var(--font);
+    }
+
+    .button:hover {
+      background: #f5f5f5;
+    }
+
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      font-family: var(--font);
+    }
+
+    .segmented button:not(:last-child) {
+      border-right: 1px solid var(--border);
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .segmented button:disabled {
+      color: #ccc;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .inline {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    .readout {
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .caption {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chart {
+      width: 100%;
+      height: 200px;
+      display: block;
+    }
+
+    .chart-tall {
+      height: 280px;
+    }
+
+    .meta {
+      margin-top: 12px;
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+    }
+
+    .chip {
+      width: 28px;
+      height: 28px;
+      background: var(--accent-light);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    .list-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .method {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .method code {
+      font-family: var(--mono);
+      background: #f5f5f5;
+      padding: 1px 4px;
+      font-size: 12px;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #1a1a1a;
+      color: #fff;
+      font-size: 12px;
+      font-family: var(--mono);
+      padding: 8px 10px;
+      opacity: 0;
+      transition: opacity 0.1s;
+      max-width: 220px;
+      z-index: 10;
+      line-height: 1.4;
+    }
+
+    .tooltip.show {
+      opacity: 1;
+    }
+
+    svg text {
+      fill: var(--muted);
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .grid-line {
+      stroke: #eee;
+      stroke-width: 1;
+    }
+
+    .axis-line {
+      stroke: #ccc;
+      stroke-width: 1;
+    }
+
+    .bar {
+      fill: var(--accent);
+    }
+
+    .bar.pos {
+      fill: var(--accent);
+    }
+
+    .bar.neg {
+      fill: #f97316;
+    }
+
+    .line {
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .line-muted {
+      stroke: #ccc;
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+    }
+
+    .dot {
+      fill: var(--accent);
+    }
+
+    .denom-bar {
+      fill: #e5e7eb;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .method mjx-container {
+      font-size: 0.98em;
+    }
+
+    .method mjx-container[display="true"] {
+      margin: 10px 0;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .hero-top {
+        flex-direction: column;
+      }
+
+      .stat {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Position Letter Frequency</h1>
+          <p class="subtitle">How spelling preferences shift by position in English words</p>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Words</div>
+            <div class="value" id="wordCount">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Positions</div>
+            <div class="value" id="posCount">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Letters</div>
+            <div class="value" id="letterCount">—</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="controls">
+        <div class="control">
+          <div class="label">Data source</div>
+          <div class="data-row">
+            <span class="status" id="startStatus">loading</span>
+            <button class="button" id="startFileBtn" type="button">Load CSV</button>
+            <input type="file" id="startFile" accept=".csv" style="display:none">
+          </div>
+        </div>
+        <div class="control">
+          <div class="label">End data</div>
+          <div class="data-row">
+            <span class="status" id="endStatus">loading</span>
+            <button class="button" id="endFileBtn" type="button">Load CSV</button>
+            <input type="file" id="endFile" accept=".csv" style="display:none">
+          </div>
+        </div>
+        <div class="control">
+          <div class="label">Direction</div>
+          <div class="segmented" id="directionToggle">
+            <button data-dir="start" class="active" type="button">From start</button>
+            <button data-dir="end" type="button" disabled>From end</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls-row">
+        <div class="control">
+          <div class="label">Position</div>
+          <input type="range" id="positionRange" min="1" max="1" value="1">
+          <div class="inline">
+            <div class="readout" id="positionReadout">Position 1</div>
+            <div class="readout muted" id="positionDenom">n=0</div>
+          </div>
+        </div>
+        <div class="control">
+          <div class="label">Letter</div>
+          <select id="letterSelect"></select>
+        </div>
+      </div>
+      <div class="controls-row">
+        <div class="control">
+          <div class="label">Metric</div>
+          <div class="segmented" id="metricToggle">
+            <button data-metric="prob" class="active" type="button">Probability</button>
+            <button data-metric="count" type="button">Count</button>
+            <button data-metric="dev" type="button">Deviation</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h2>Coverage by position</h2>
+          <span class="caption">Word count at each position</span>
+        </div>
+        <svg id="coverageChart" class="chart" viewBox="0 0 850 200" preserveAspectRatio="none"></svg>
+        <div class="meta" id="coverageMeta"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2>Position view</h2>
+          <span class="caption" id="positionCaption">Letters at position 1 (from start)</span>
+        </div>
+        <svg id="positionChart" class="chart chart-tall" viewBox="0 0 850 280" preserveAspectRatio="none"></svg>
+        <div class="meta" id="positionMeta"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2>Letter profile</h2>
+          <span class="caption" id="letterCaption">Distribution for A (from start)</span>
+        </div>
+        <svg id="letterChart" class="chart chart-tall" viewBox="0 0 850 280" preserveAspectRatio="none"></svg>
+        <div class="meta" id="letterMeta"></div>
+      </section>
+
+      <div class="two-col">
+        <section class="section">
+          <div class="section-header">
+            <h2>Reliability</h2>
+          </div>
+          <div id="reliabilityBlock" class="note"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2>Top position-specific letters</h2>
+          </div>
+          <div id="specificityList" class="list"></div>
+          <div class="meta" id="specificityMeta"></div>
+        </section>
+      </div>
+
+      <section class="section" style="margin-top: 24px;">
+        <div class="section-header">
+          <h2>Entropy by position</h2>
+          <span class="caption">Lower entropy = more predictable letter distribution</span>
+        </div>
+        <svg id="entropyChart" class="chart" viewBox="0 0 850 200" preserveAspectRatio="none"></svg>
+        <div class="meta" id="entropyMeta"></div>
+      </section>
+
+      <section class="section" style="margin-top: 24px;">
+        <div class="section-header">
+          <h2>Z-score outliers</h2>
+          <span class="caption">Top deviations from expected frequency</span>
+        </div>
+        <svg id="zscoreChart" class="chart" viewBox="0 0 850 240" preserveAspectRatio="none" style="height: 240px;"></svg>
+        <div class="meta" id="zscoreMeta"></div>
+      </section>
+
+      <section class="section" style="margin-top: 24px;">
+        <div class="section-header">
+          <h2>Near-zero occurrences</h2>
+          <span class="caption">Letters nearly absent at specific positions</span>
+        </div>
+        <div id="nearZeroList" class="list"></div>
+        <div class="meta" id="nearZeroMeta"></div>
+      </section>
+
+      <section class="section" style="margin-top: 24px;">
+        <div class="section-header">
+          <h2>Vowel density by position</h2>
+          <span class="caption">Percentage of vowels (a, e, i, o, u) at each position</span>
+        </div>
+        <svg id="vowelChart" class="chart" viewBox="0 0 850 200" preserveAspectRatio="none"></svg>
+        <div class="meta" id="vowelMeta"></div>
+      </section>
+
+      <section class="section" style="margin-top: 24px;">
+        <div class="section-header">
+          <h2>Top-3 concentration by position</h2>
+          <span class="caption">How much the top 3 letters dominate each position</span>
+        </div>
+        <svg id="concentrationChart" class="chart" viewBox="0 0 850 200" preserveAspectRatio="none"></svg>
+        <div class="meta" id="concentrationMeta"></div>
+      </section>
+
+     <section class="section" style="margin-top: 24px;">
+      <details id="methodPanel">
+        <summary>Method and definitions</summary>
+        <div class="method">
+          <p>
+            Let position \(i \in \{1,\dots,31\}\) and letter \(\ell \in \{a,\dots,z\}\).
+            Let \(n_i\) be the number of words long enough to have a letter at position \(i\),
+            and let \(c_{i,\ell}\) be the number of those words whose letter at position \(i\) is \(\ell\).
+          </p>
+
+          <p><strong>count</strong>: \(c_{i,\ell}\)</p>
+
+          <p><strong>probability</strong>: \(p_{i,\ell} = P(\ell \mid i) = \dfrac{c_{i,\ell}}{n_i}\)</p>
+
+          <p>
+            <strong>baseline</strong>: overall letter frequency across all positions:
+            \[
+              p_{\ell} = \frac{\sum_i c_{i,\ell}}{\sum_i n_i}
+            \]
+          </p>
+
+          <p>
+            <strong>deviation</strong>: difference from baseline in percentage points:
+            \[
+              \Delta_{i,\ell} = (p_{i,\ell} - p_{\ell}) \times 100
+            \]
+          </p>
+
+          <p>
+            <strong>lift</strong>: relative rate compared to baseline:
+            \[
+              L_{i,\ell} = \frac{p_{i,\ell}}{p_{\ell}}
+            \]
+          </p>
+
+          <p>
+            <strong>entropy</strong>: Shannon entropy at position \(i\):
+            \[
+              H_i = -\sum_{\ell} p_{i,\ell}\log_2(p_{i,\ell})
+            \]
+            Maximum is \(\log_2(26)\approx 4.70\) bits (uniform over 26 letters). Lower entropy = more predictable.
+          </p>
+
+          <p>
+            <strong>z-score</strong>: under a simple binomial null \(c_{i,\ell}\sim \mathrm{Binomial}(n_i,p_{\ell})\):
+            \[
+              E_{i,\ell}=n_ip_{\ell},\quad
+              \sigma_{i,\ell}=\sqrt{n_ip_{\ell}(1-p_{\ell})},\quad
+              z_{i,\ell}=\frac{c_{i,\ell}-E_{i,\ell}}{\sigma_{i,\ell}}
+            \]
+            Roughly, \(|z|>3\) corresponds to two-tailed \(p\approx 0.0027\) under a normal approximation.
+          </p>
+
+          <p>
+            <strong>near-zero</strong>: almost absent relative to baseline:
+            \[
+              \frac{p_{i,\ell}}{p_{\ell}} < 0.1
+            \]
+          </p>
+
+          <p>
+            <strong>vowel density</strong>: share of vowels at position \(i\):
+            \[
+              V_i=\sum_{\ell\in\{a,e,i,o,u\}} p_{i,\ell}
+            \]
+          </p>
+
+          <p>
+            <strong>top-3 concentration</strong>: combined probability of the 3 most common letters at position \(i\):
+            \[
+              C_i=\sum_{k=1}^{3} p_{i,\ell_k}
+            \]
+            where \(\ell_k\) are the top-3 letters by \(p_{i,\ell}\) at that position.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    </main>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
+    const MIN_TOTAL_FOR_CLAIMS = 1000;
+
+    const state = {
+      datasets: { start: null, end: null },
+      direction: "start",
+      metric: "prob",
+      position: 1,
+      letter: "a",
+    };
+
+    const els = {
+      startStatus: document.getElementById("startStatus"),
+      endStatus: document.getElementById("endStatus"),
+      startFileBtn: document.getElementById("startFileBtn"),
+      endFileBtn: document.getElementById("endFileBtn"),
+      startFile: document.getElementById("startFile"),
+      endFile: document.getElementById("endFile"),
+      directionToggle: document.getElementById("directionToggle"),
+      metricToggle: document.getElementById("metricToggle"),
+      positionRange: document.getElementById("positionRange"),
+      positionReadout: document.getElementById("positionReadout"),
+      positionDenom: document.getElementById("positionDenom"),
+      letterSelect: document.getElementById("letterSelect"),
+      wordCount: document.getElementById("wordCount"),
+      posCount: document.getElementById("posCount"),
+      letterCount: document.getElementById("letterCount"),
+      coverageChart: document.getElementById("coverageChart"),
+      positionChart: document.getElementById("positionChart"),
+      letterChart: document.getElementById("letterChart"),
+      coverageMeta: document.getElementById("coverageMeta"),
+      positionMeta: document.getElementById("positionMeta"),
+      letterMeta: document.getElementById("letterMeta"),
+      reliabilityBlock: document.getElementById("reliabilityBlock"),
+      specificityList: document.getElementById("specificityList"),
+      specificityMeta: document.getElementById("specificityMeta"),
+      positionCaption: document.getElementById("positionCaption"),
+      letterCaption: document.getElementById("letterCaption"),
+      tooltip: document.getElementById("tooltip"),
+      entropyChart: document.getElementById("entropyChart"),
+      entropyMeta: document.getElementById("entropyMeta"),
+      zscoreChart: document.getElementById("zscoreChart"),
+      zscoreMeta: document.getElementById("zscoreMeta"),
+      nearZeroList: document.getElementById("nearZeroList"),
+      nearZeroMeta: document.getElementById("nearZeroMeta"),
+      vowelChart: document.getElementById("vowelChart"),
+      vowelMeta: document.getElementById("vowelMeta"),
+      concentrationChart: document.getElementById("concentrationChart"),
+      concentrationMeta: document.getElementById("concentrationMeta"),
+    };
+
+    const numberFormatter = new Intl.NumberFormat("en-US");
+
+    function formatNumber(value) {
+      return numberFormatter.format(value || 0);
+    }
+
+    function formatPercent(value, digits = 2) {
+      return (value * 100).toFixed(digits) + "%";
+    }
+
+    function formatPP(value, digits = 2) {
+      const sign = value >= 0 ? "+" : "";
+      return sign + value.toFixed(digits) + " pp";
+    }
+
+    function formatRatio(value, digits = 2) {
+      return value.toFixed(digits) + "x";
+    }
+
+    function setStatus(el, text, kind) {
+      el.textContent = text;
+      el.classList.remove("ok", "warn");
+      if (kind) {
+        el.classList.add(kind);
+      }
+    }
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/);
+      lines.shift();
+
+      const positions = [];
+      const baselineCounts = {};
+      ALPHABET.forEach((letter) => (baselineCounts[letter] = 0));
+
+      let totalLetters = 0;
+
+      for (const line of lines) {
+        if (!line) continue;
+        const parts = line.split(",");
+        if (parts.length < 5) continue;
+
+        const pos = parseInt(parts[0], 10);
+        const letter = parts[1];
+        const count = parseInt(parts[2], 10);
+        const total = parseInt(parts[3], 10);
+        const prob = parseFloat(parts[4]);
+
+        if (!pos || !letter) continue;
+        const idx = pos - 1;
+        if (!positions[idx]) {
+          positions[idx] = {
+            index: pos,
+            total: total,
+            counts: {},
+            probs: {},
+            devs: {},
+            lift: {},
+          };
+        }
+        positions[idx].counts[letter] = count;
+        positions[idx].probs[letter] = prob;
+        positions[idx].total = total;
+
+        baselineCounts[letter] += count;
+        totalLetters += count;
+      }
+
+      const baselineProb = {};
+      ALPHABET.forEach((letter) => {
+        baselineProb[letter] = totalLetters ? baselineCounts[letter] / totalLetters : 0;
+      });
+
+      positions.forEach((pos) => {
+        if (!pos) return;
+        ALPHABET.forEach((letter) => {
+          const prob = pos.probs[letter] || 0;
+          const base = baselineProb[letter] || 0;
+          pos.devs[letter] = (prob - base) * 100;
+          pos.lift[letter] = base > 0 ? prob / base : 0;
+        });
+      });
+
+      const totals = positions.map((pos) => pos.total);
+      const wordCount = totals[0] || 0;
+      const lengthCounts = totals.map((value, index) => value - (totals[index + 1] || 0));
+
+      let running = 0;
+      let medianLength = 0;
+      let p90Length = 0;
+      for (let i = 0; i < lengthCounts.length; i++) {
+        running += lengthCounts[i];
+        const ratio = wordCount ? running / wordCount : 0;
+        if (!medianLength && ratio >= 0.5) medianLength = i + 1;
+        if (!p90Length && ratio >= 0.9) p90Length = i + 1;
+      }
+
+      return {
+        positions,
+        totals,
+        baselineProb,
+        baselineCounts,
+        totalLetters,
+        wordCount,
+        maxPos: positions.length,
+        lengthCounts,
+        medianLength,
+        p90Length,
+      };
+    }
+
+    function loadCsvFromUrl(url, kind) {
+      return fetch(url)
+        .then((response) => {
+          if (!response.ok) throw new Error("load failed");
+          return response.text();
+        })
+        .then((text) => {
+          const data = parseCsv(text);
+          setDataset(kind, data);
+          setStatus(kind === "start" ? els.startStatus : els.endStatus, "loaded", "ok");
+        })
+        .catch(() => {
+          if (kind === "start") {
+            setStatus(els.startStatus, "load failed", "warn");
+          } else {
+            setStatus(els.endStatus, "not loaded", "warn");
+          }
+        });
+    }
+
+    function loadCsvFromFile(file, kind) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = parseCsv(reader.result);
+        setDataset(kind, data);
+        setStatus(kind === "start" ? els.startStatus : els.endStatus, "loaded", "ok");
+      };
+      reader.onerror = () => {
+        if (kind === "start") {
+          setStatus(els.startStatus, "load failed", "warn");
+        } else {
+          setStatus(els.endStatus, "load failed", "warn");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function setDataset(kind, data) {
+      state.datasets[kind] = data;
+      updateDirectionToggle();
+      if (kind === "start") {
+        syncControls();
+      }
+      renderAll();
+    }
+
+    function updateDirectionToggle() {
+      const endButton = els.directionToggle.querySelector("button[data-dir='end']");
+      if (state.datasets.end) {
+        endButton.disabled = false;
+      } else {
+        endButton.disabled = true;
+        if (state.direction === "end") {
+          state.direction = "start";
+          setActiveSegment(els.directionToggle, "start", "data-dir");
+        }
+      }
+    }
+
+    function syncControls() {
+      const dataset = state.datasets[state.direction] || state.datasets.start;
+      if (!dataset) return;
+
+      els.positionRange.max = dataset.maxPos;
+      if (state.position > dataset.maxPos) state.position = dataset.maxPos;
+      els.positionRange.value = state.position;
+
+      if (!els.letterSelect.options.length) {
+        ALPHABET.forEach((letter) => {
+          const opt = document.createElement("option");
+          opt.value = letter;
+          opt.textContent = letter.toUpperCase();
+          els.letterSelect.appendChild(opt);
+        });
+      }
+      els.letterSelect.value = state.letter;
+    }
+
+    function setActiveSegment(container, value, attr) {
+      const buttons = Array.from(container.querySelectorAll("button"));
+      buttons.forEach((btn) => {
+        const match = btn.getAttribute(attr) === value;
+        btn.classList.toggle("active", match);
+      });
+    }
+
+    function getDataset() {
+      return state.datasets[state.direction] || state.datasets.start;
+    }
+
+    function updateHeadlineStats(dataset) {
+      els.wordCount.textContent = formatNumber(dataset.wordCount);
+      els.posCount.textContent = formatNumber(dataset.maxPos);
+      els.letterCount.textContent = formatNumber(dataset.totalLetters);
+    }
+
+    function renderCoverageChart(dataset) {
+      const svg = els.coverageChart;
+      const w = 850;
+      const h = 200;
+      const pad = { top: 20, right: 20, bottom: 28, left: 50 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+
+      const totals = dataset.totals;
+      const maxTotal = Math.max(...totals);
+      const xStep = totals.length > 1 ? chartW / (totals.length - 1) : chartW;
+
+      const yScale = (value) => pad.top + chartH - (value / maxTotal) * chartH;
+
+      let linePath = "";
+      totals.forEach((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        linePath += `${index === 0 ? "M" : "L"}${x} ${y} `;
+      });
+
+      const areaPath = `${linePath}L${pad.left + chartW} ${pad.top + chartH} L${pad.left} ${pad.top + chartH} Z`;
+
+      const gridLines = [1, 0.5, 0.1].map((ratio) => {
+        const y = yScale(maxTotal * ratio);
+        return `<line class="grid-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${y}" y2="${y}" />
+                <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${Math.round(ratio * 100)}%</text>`;
+      });
+
+      const xLabels = totals.map((_, index) => {
+        const pos = index + 1;
+        if (pos === 1 || pos === totals.length || pos % 5 === 0) {
+          const x = pad.left + index * xStep;
+          return `<text x="${x}" y="${h - 10}" text-anchor="middle">${pos}</text>`;
+        }
+        return "";
+      });
+
+      const dots = totals.map((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        const share = dataset.wordCount ? value / dataset.wordCount : 0;
+        return `<circle class="dot" cx="${x}" cy="${y}" r="3" data-pos="${index + 1}" data-total="${value}" data-share="${share}"></circle>`;
+      });
+
+      svg.innerHTML = `
+        <g>
+          <path d="${areaPath}" fill="#f0f4f8"></path>
+          ${gridLines.join("")}
+          <path d="${linePath}" class="line"></path>
+          <line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${pad.top + chartH}" y2="${pad.top + chartH}"></line>
+          ${dots.join("")}
+          ${xLabels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".dot"), (el) => {
+        const pos = parseInt(el.dataset.pos, 10);
+        const total = parseInt(el.dataset.total, 10);
+        const share = parseFloat(el.dataset.share);
+        return `<strong>Position ${pos}</strong><br>Words: ${formatNumber(total)}<br>Share: ${formatPercent(share, 1)}`;
+      });
+
+      els.coverageMeta.innerHTML = `<strong>Word count:</strong> ${formatNumber(dataset.wordCount)} <strong>Median length:</strong> ${dataset.medianLength} <strong>P90 length:</strong> ${dataset.p90Length}`;
+    }
+
+    function renderPositionChart(dataset) {
+      const svg = els.positionChart;
+      const w = 850;
+      const h = 280;
+      const pad = { top: 16, right: 16, bottom: 36, left: 40 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+
+      const pos = dataset.positions[state.position - 1];
+      if (!pos) return;
+
+      const values = ALPHABET.map((letter) => {
+        if (state.metric === "count") return pos.counts[letter] || 0;
+        if (state.metric === "dev") return pos.devs[letter] || 0;
+        return pos.probs[letter] || 0;
+      });
+
+      const maxValue = state.metric === "dev"
+        ? Math.max(...values.map((v) => Math.abs(v))) || 1
+        : Math.max(...values) || 1;
+
+      const barWidth = chartW / ALPHABET.length;
+
+      const bars = ALPHABET.map((letter, index) => {
+        const value = values[index];
+        const x = pad.left + index * barWidth + 1;
+        const width = barWidth - 2;
+
+        if (state.metric === "dev") {
+          const halfH = chartH / 2;
+          const barH = (Math.abs(value) / maxValue) * halfH;
+          const y = value >= 0 ? pad.top + halfH - barH : pad.top + halfH;
+          const cls = value >= 0 ? "bar pos" : "bar neg";
+          return `<rect class="${cls}" x="${x}" y="${y}" width="${width}" height="${barH}" data-letter="${letter}" data-count="${pos.counts[letter]}" data-prob="${pos.probs[letter]}" data-dev="${pos.devs[letter]}" data-total="${pos.total}" data-baseline="${dataset.baselineProb[letter]}" data-lift="${pos.lift[letter]}"></rect>`;
+        }
+
+        const barH = (value / maxValue) * chartH;
+        const y = pad.top + chartH - barH;
+        return `<rect class="bar" x="${x}" y="${y}" width="${width}" height="${barH}" data-letter="${letter}" data-count="${pos.counts[letter]}" data-prob="${pos.probs[letter]}" data-dev="${pos.devs[letter]}" data-total="${pos.total}" data-baseline="${dataset.baselineProb[letter]}" data-lift="${pos.lift[letter]}"></rect>`;
+      });
+
+      const labels = ALPHABET.map((letter, index) => {
+        const x = pad.left + index * barWidth + barWidth / 2;
+        return `<text x="${x}" y="${h - 10}" text-anchor="middle">${letter}</text>`;
+      });
+
+      const axisY = state.metric === "dev" ? pad.top + chartH / 2 : pad.top + chartH;
+      const axis = `<line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${axisY}" y2="${axisY}"></line>`;
+
+      svg.innerHTML = `
+        <g>
+          ${axis}
+          ${bars.join("")}
+          ${labels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".bar"), (el) => {
+        const letter = el.dataset.letter.toUpperCase();
+        const count = parseInt(el.dataset.count, 10);
+        const prob = parseFloat(el.dataset.prob);
+        const dev = parseFloat(el.dataset.dev);
+        const total = parseInt(el.dataset.total, 10);
+        const base = parseFloat(el.dataset.baseline);
+        const lift = parseFloat(el.dataset.lift);
+        return `<strong>${letter}</strong><br>Count: ${formatNumber(count)}<br>Probability: ${formatPercent(prob)}<br>Deviation: ${formatPP(dev)}<br>Lift: ${formatRatio(lift)}<br>Denominator: ${formatNumber(total)}`;
+      });
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      els.positionCaption.textContent = `Letters at position ${state.position} (${directionLabel})`;
+      els.positionMeta.innerHTML = `<strong>Total at position:</strong> ${formatNumber(pos.total)} (${formatPercent(pos.total / dataset.wordCount, 1)})`;
+    }
+
+    function renderLetterChart(dataset) {
+      const svg = els.letterChart;
+      const w = 850;
+      const h = 280;
+      const pad = { top: 16, right: 16, bottom: 28, left: 48 };
+      const denomBand = 24;
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom - denomBand;
+
+      const positions = dataset.positions;
+      const xStep = positions.length > 1 ? chartW / (positions.length - 1) : chartW;
+
+      const values = positions.map((pos) => {
+        if (state.metric === "count") return pos.counts[state.letter] || 0;
+        if (state.metric === "dev") return pos.devs[state.letter] || 0;
+        return pos.probs[state.letter] || 0;
+      });
+
+      const maxValue = state.metric === "dev"
+        ? Math.max(...values.map((v) => Math.abs(v))) || 1
+        : Math.max(...values) || 1;
+
+      const yScale = (value) => {
+        if (state.metric === "dev") {
+          const zero = pad.top + chartH / 2;
+          const scaled = (value / maxValue) * (chartH / 2);
+          return zero - scaled;
+        }
+        return pad.top + chartH - (value / maxValue) * chartH;
+      };
+
+      let path = "";
+      values.forEach((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        path += `${index === 0 ? "M" : "L"}${x} ${y} `;
+      });
+
+      const baseline = dataset.baselineProb[state.letter] || 0;
+      const baselineY = state.metric === "prob" ? yScale(baseline) : (state.metric === "dev" ? yScale(0) : null);
+
+      const dots = values.map((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        const pos = index + 1;
+        const posData = positions[index];
+        return `<circle class="dot" cx="${x}" cy="${y}" r="3" data-pos="${pos}" data-count="${posData.counts[state.letter]}" data-prob="${posData.probs[state.letter]}" data-dev="${posData.devs[state.letter]}" data-total="${posData.total}" data-baseline="${baseline}" data-lift="${posData.lift[state.letter]}"></circle>`;
+      });
+
+      const denomBars = dataset.totals.map((value, index) => {
+        const height = (value / dataset.wordCount) * denomBand;
+        const x = pad.left + index * xStep - 2;
+        const y = pad.top + chartH + (denomBand - height) + 6;
+        return `<rect class="denom-bar" x="${x}" y="${y}" width="${Math.max(1, xStep)}" height="${height}"></rect>`;
+      });
+
+      const xLabels = dataset.totals.map((_, index) => {
+        const pos = index + 1;
+        if (pos === 1 || pos === dataset.totals.length || pos % 5 === 0) {
+          const x = pad.left + index * xStep;
+          return `<text x="${x}" y="${h - 8}" text-anchor="middle">${pos}</text>`;
+        }
+        return "";
+      });
+
+      const axisY = state.metric === "dev" ? pad.top + chartH / 2 : pad.top + chartH;
+      const axis = `<line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${axisY}" y2="${axisY}"></line>`;
+
+      const baselineLine = baselineY !== null
+        ? `<line class="line-muted" x1="${pad.left}" x2="${pad.left + chartW}" y1="${baselineY}" y2="${baselineY}"></line>`
+        : "";
+
+      svg.innerHTML = `
+        <g>
+          ${denomBars.join("")}
+          ${baselineLine}
+          ${axis}
+          <path class="line" d="${path}"></path>
+          ${dots.join("")}
+          ${xLabels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".dot"), (el) => {
+        const pos = parseInt(el.dataset.pos, 10);
+        const count = parseInt(el.dataset.count, 10);
+        const prob = parseFloat(el.dataset.prob);
+        const dev = parseFloat(el.dataset.dev);
+        const total = parseInt(el.dataset.total, 10);
+        const lift = parseFloat(el.dataset.lift);
+        return `<strong>Position ${pos}</strong><br>Count: ${formatNumber(count)}<br>Probability: ${formatPercent(prob)}<br>Deviation: ${formatPP(dev)}<br>Lift: ${formatRatio(lift)}<br>Denominator: ${formatNumber(total)}`;
+      });
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      els.letterCaption.textContent = `Distribution for ${state.letter.toUpperCase()} (${directionLabel})`;
+
+      const reliableIndices = values.map((_, i) => i).filter((i) => positions[i].total >= MIN_TOTAL_FOR_CLAIMS);
+
+      if (state.metric === "dev") {
+        const reliableValues = reliableIndices.map((i) => ({ index: i, value: values[i] }));
+        const maxDev = reliableValues.length > 0 ? reliableValues.reduce((a, b) => b.value > a.value ? b : a) : null;
+        const minDev = reliableValues.length > 0 ? reliableValues.reduce((a, b) => b.value < a.value ? b : a) : null;
+
+        let metaText = `<strong>Baseline:</strong> ${formatPercent(baseline)}.`;
+        if (maxDev && maxDev.value > 0) {
+          metaText += ` <strong>Most over:</strong> position ${maxDev.index + 1} (${formatPP(maxDev.value)}, n=${formatNumber(positions[maxDev.index].total)}).`;
+        }
+        if (minDev && minDev.value < 0) {
+          metaText += ` <strong>Most under:</strong> position ${minDev.index + 1} (${formatPP(minDev.value)}, n=${formatNumber(positions[minDev.index].total)}).`;
+        }
+        if (reliableValues.length === 0) {
+          metaText += ` No positions with n >= ${formatNumber(MIN_TOTAL_FOR_CLAIMS)}.`;
+        }
+        els.letterMeta.innerHTML = metaText;
+      } else {
+        const reliableValues = reliableIndices.map((i) => ({ index: i, value: values[i] }));
+        const peak = reliableValues.length > 0 ? reliableValues.reduce((a, b) => b.value > a.value ? b : a) : null;
+
+        if (peak) {
+          const peakText = state.metric === "count" ? formatNumber(peak.value) : formatPercent(peak.value);
+          els.letterMeta.innerHTML = `<strong>Peak:</strong> position ${peak.index + 1} (${peakText}, n=${formatNumber(positions[peak.index].total)}) <strong>Baseline:</strong> ${formatPercent(baseline)}`;
+        } else {
+          els.letterMeta.innerHTML = `<strong>Baseline:</strong> ${formatPercent(baseline)}. No positions with n >= ${formatNumber(MIN_TOTAL_FOR_CLAIMS)}.`;
+        }
+      }
+    }
+
+    function renderSpecificity(dataset) {
+      const entries = ALPHABET.map((letter) => {
+        let best = { letter, pos: 1, lift: 0, prob: 0, total: 0 };
+        dataset.positions.forEach((pos, index) => {
+          if (pos.total < MIN_TOTAL_FOR_CLAIMS) return;
+          const lift = pos.lift[letter] || 0;
+          if (lift > best.lift) {
+            best = {
+              letter,
+              pos: index + 1,
+              lift,
+              prob: pos.probs[letter] || 0,
+              total: pos.total,
+            };
+          }
+        });
+        return best;
+      }).filter((e) => e.lift > 0).sort((a, b) => b.lift - a.lift);
+
+      els.specificityList.innerHTML = "";
+      entries.slice(0, 7).forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <div class="chip">${item.letter}</div>
+          <div class="list-body">
+            <div>Peak position: ${item.pos} (${formatPercent(item.prob)}, n=${formatNumber(item.total)})</div>
+            <div>${formatRatio(item.lift)} lift</div>
+          </div>
+        `;
+        els.specificityList.appendChild(div);
+      });
+
+      if (entries.length === 0) {
+        els.specificityList.innerHTML = `<div class="note">No positions with n >= ${formatNumber(MIN_TOTAL_FOR_CLAIMS)}.</div>`;
+      }
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      els.specificityMeta.innerHTML = `<strong>Direction:</strong> ${directionLabel}. <strong>Lift</strong> compares position probability to baseline. Only positions with n >= ${formatNumber(MIN_TOTAL_FOR_CLAIMS)}`;
+    }
+
+    function renderReliability(dataset) {
+      const thresholds = [0.5, 0.2, 0.1, 0.05, 0.02];
+      const lines = [];
+
+      thresholds.forEach((ratio) => {
+        const pos = dataset.totals.findIndex((value) => value / dataset.wordCount < ratio);
+        if (pos >= 0) {
+          lines.push(`Positions >= ${pos + 1} have fewer than ${Math.round(ratio * 100)}% of word`);
+        }
+      });
+
+      lines.push(`Median length: ${dataset.medianLength}. P90 length: ${dataset.p90Length}`);
+      lines.push(`Longest position observed: ${dataset.maxPos}`);
+
+      els.reliabilityBlock.innerHTML = lines.map((line) => `<div>${line}</div>`).join("");
+    }
+
+    function calculateEntropy(probs) {
+      let entropy = 0;
+      for (const p of Object.values(probs)) {
+        if (p > 0) {
+          entropy -= p * Math.log2(p);
+        }
+      }
+      return entropy;
+    }
+
+    function renderEntropyChart(dataset) {
+      const svg = els.entropyChart;
+      const w = 850;
+      const h = 200;
+      const pad = { top: 20, right: 20, bottom: 28, left: 50 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+
+      const maxEntropy = Math.log2(26);
+      const entropies = dataset.positions.map((pos) => calculateEntropy(pos.probs));
+      const totalWeight = dataset.positions.reduce((sum, pos) => sum + pos.total, 0);
+      const avgEntropy = dataset.positions.reduce((sum, pos, i) => sum + entropies[i] * pos.total, 0) / totalWeight;
+
+      const xStep = entropies.length > 1 ? chartW / (entropies.length - 1) : chartW;
+      const yScale = (value) => pad.top + chartH - (value / maxEntropy) * chartH;
+
+      let linePath = "";
+      entropies.forEach((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        linePath += `${index === 0 ? "M" : "L"}${x} ${y} `;
+      });
+
+      const avgY = yScale(avgEntropy);
+      const maxY = yScale(maxEntropy);
+
+      const gridLines = [1, 0.75, 0.5, 0.25].map((ratio) => {
+        const y = yScale(maxEntropy * ratio);
+        return `<line class="grid-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${y}" y2="${y}" />
+                <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${(maxEntropy * ratio).toFixed(1)}</text>`;
+      });
+
+      const xLabels = entropies.map((_, index) => {
+        const pos = index + 1;
+        if (pos === 1 || pos === entropies.length || pos % 5 === 0) {
+          const x = pad.left + index * xStep;
+          return `<text x="${x}" y="${h - 10}" text-anchor="middle">${pos}</text>`;
+        }
+        return "";
+      });
+
+      const dots = entropies.map((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        return `<circle class="dot" cx="${x}" cy="${y}" r="3" data-pos="${index + 1}" data-entropy="${value.toFixed(3)}" data-total="${dataset.positions[index].total}"></circle>`;
+      });
+
+      svg.innerHTML = `
+        <g>
+          ${gridLines.join("")}
+          <line class="line-muted" x1="${pad.left}" x2="${pad.left + chartW}" y1="${avgY}" y2="${avgY}"></line>
+          <line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${pad.top + chartH}" y2="${pad.top + chartH}"></line>
+          <path class="line" d="${linePath}"></path>
+          ${dots.join("")}
+          ${xLabels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".dot"), (el) => {
+        const pos = parseInt(el.dataset.pos, 10);
+        const entropy = parseFloat(el.dataset.entropy);
+        const total = parseInt(el.dataset.total, 10);
+        const predictability = ((1 - entropy / maxEntropy) * 100).toFixed(1);
+        return `<strong>Position ${pos}</strong><br>Entropy: ${entropy.toFixed(3)} bits<br>Predictability: ${predictability}%<br>Words: ${formatNumber(total)}`;
+      });
+
+      const reliableEntropies = entropies.map((e, i) => ({ entropy: e, index: i, total: dataset.positions[i].total }))
+        .filter((e) => e.total >= MIN_TOTAL_FOR_CLAIMS);
+      const mostPredictable = reliableEntropies.length > 0
+        ? reliableEntropies.reduce((a, b) => b.entropy < a.entropy ? b : a)
+        : null;
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      let metaText = `<strong>Max possible:</strong> ${maxEntropy.toFixed(2)} bits <strong>Weighted avg:</strong> ${avgEntropy.toFixed(2)} bits`;
+      if (mostPredictable) {
+        metaText += ` <strong>Most predictable</strong> (n≥${formatNumber(MIN_TOTAL_FOR_CLAIMS)}): position ${mostPredictable.index + 1} (${mostPredictable.entropy.toFixed(2)} bits)`;
+      }
+      metaText += ` <strong>Direction:</strong> ${directionLabel}`;
+      els.entropyMeta.innerHTML = metaText;
+    }
+
+    function calculateZScores(dataset) {
+      const zscores = [];
+
+      dataset.positions.forEach((pos, posIndex) => {
+        if (pos.total < 100) return;
+
+        ALPHABET.forEach((letter) => {
+          const observed = pos.counts[letter] || 0;
+          const p = dataset.baselineProb[letter] || 0;
+          const expected = p * pos.total;
+
+          if (expected < 5) return;
+
+          const stddev = Math.sqrt(expected * (1 - p));
+          if (stddev === 0) return;
+
+          const zscore = (observed - expected) / stddev;
+
+          zscores.push({
+            letter,
+            pos: posIndex + 1,
+            zscore,
+            observed,
+            expected,
+            total: pos.total,
+            prob: pos.probs[letter] || 0,
+            baseline: p,
+          });
+        });
+      });
+
+      return zscores;
+    }
+
+    function renderZScores(dataset) {
+      const zscores = calculateZScores(dataset);
+
+      const sorted = [...zscores].sort((a, b) => b.zscore - a.zscore);
+
+      // Diverging bar chart
+      const svg = els.zscoreChart;
+      const w = 850;
+      const h = 240;
+      const pad = { top: 16, right: 20, bottom: 20, left: 20 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+      const centerX = pad.left + chartW / 2;
+
+      const topN = 12;
+      const topHigh = sorted.slice(0, topN);
+      const topLow = sorted.slice(-topN).reverse();
+
+      const maxZ = Math.max(
+        Math.max(...topHigh.map((z) => Math.abs(z.zscore))),
+        Math.max(...topLow.map((z) => Math.abs(z.zscore)))
+      ) || 1;
+
+      const barHeight = Math.min(10, chartH / topN - 2);
+      const barGap = (chartH - barHeight * topN) / (topN + 1);
+
+      const highBars = topHigh.map((item, i) => {
+        const barW = (item.zscore / maxZ) * (chartW / 2 - 30);
+        const y = pad.top + barGap + i * (barHeight + barGap);
+        const x = centerX + 2;
+        return `<rect class="bar pos" x="${x}" y="${y}" width="${barW}" height="${barHeight}"
+          data-letter="${item.letter}" data-pos="${item.pos}" data-zscore="${item.zscore.toFixed(1)}" data-prob="${item.prob}" data-baseline="${item.baseline}"></rect>
+          <text x="${x + barW + 4}" y="${y + barHeight - 1}" style="font-size:9px;fill:var(--ink)">${item.letter.toUpperCase()}${item.pos}</text>`;
+      });
+
+      const lowBars = topLow.map((item, i) => {
+        const barW = (Math.abs(item.zscore) / maxZ) * (chartW / 2 - 30);
+        const y = pad.top + barGap + i * (barHeight + barGap);
+        const x = centerX - 2 - barW;
+        return `<rect class="bar neg" x="${x}" y="${y}" width="${barW}" height="${barHeight}"
+          data-letter="${item.letter}" data-pos="${item.pos}" data-zscore="${item.zscore.toFixed(1)}" data-prob="${item.prob}" data-baseline="${item.baseline}"></rect>
+          <text x="${x - 4}" y="${y + barHeight - 1}" text-anchor="end" style="font-size:9px;fill:var(--ink)">${item.letter.toUpperCase()}${item.pos}</text>`;
+      });
+
+      svg.innerHTML = `
+        <g>
+          <line class="axis-line" x1="${centerX}" x2="${centerX}" y1="${pad.top}" y2="${pad.top + chartH}" style="stroke-dasharray:none"></line>
+          <text x="${centerX - 60}" y="${h - 4}" text-anchor="middle" style="font-size:10px">← underrepresented</text>
+          <text x="${centerX + 60}" y="${h - 4}" text-anchor="middle" style="font-size:10px">overrepresented →</text>
+          ${lowBars.join("")}
+          ${highBars.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".bar"), (el) => {
+        const letter = el.dataset.letter.toUpperCase();
+        const pos = el.dataset.pos;
+        const zscore = parseFloat(el.dataset.zscore);
+        const prob = parseFloat(el.dataset.prob);
+        const baseline = parseFloat(el.dataset.baseline);
+        const sign = zscore >= 0 ? "+" : "";
+        return `<strong>${letter} at position ${pos}</strong><br>z = ${sign}${zscore.toFixed(1)}<br>Actual: ${formatPercent(prob)}<br>Baseline: ${formatPercent(baseline)}`;
+      });
+
+      const totalOutliers = zscores.filter((z) => Math.abs(z.zscore) > 3).length;
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      els.zscoreMeta.innerHTML = `<strong>${totalOutliers}</strong> letter-position pairs with |z| > 3 (p < 0.003). <strong>Direction:</strong> ${directionLabel}. Positions with n < 100 excluded`;
+    }
+
+    function renderNearZero(dataset) {
+      const nearZeros = [];
+
+      dataset.positions.forEach((pos, posIndex) => {
+        if (pos.total < MIN_TOTAL_FOR_CLAIMS) return;
+
+        ALPHABET.forEach((letter) => {
+          const prob = pos.probs[letter] || 0;
+          const baseline = dataset.baselineProb[letter] || 0;
+          const count = pos.counts[letter] || 0;
+
+          if (baseline < 0.01) return;
+
+          const ratio = baseline > 0 ? prob / baseline : 0;
+
+          if (ratio < 0.1 && baseline > 0) {
+            const expected = baseline * pos.total;
+            nearZeros.push({
+              letter,
+              pos: posIndex + 1,
+              prob,
+              baseline,
+              ratio,
+              count,
+              expected: Math.round(expected),
+              total: pos.total,
+              deficit: Math.round(expected - count),
+            });
+          }
+        });
+      });
+
+      nearZeros.sort((a, b) => a.ratio - b.ratio);
+
+      els.nearZeroList.innerHTML = "";
+      nearZeros.slice(0, 10).forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        const ratioPercent = (item.ratio * 100).toFixed(1);
+        div.innerHTML = `
+          <div class="chip">${item.letter}</div>
+          <div class="list-body">
+            <div>Position ${item.pos}: ${formatPercent(item.prob, 3)} (baseline ${formatPercent(item.baseline)})</div>
+            <div>${ratioPercent}% of expected | ${formatNumber(item.count)} observed vs ${formatNumber(item.expected)} expected (n=${formatNumber(item.total)})</div>
+          </div>
+        `;
+        els.nearZeroList.appendChild(div);
+      });
+
+      if (nearZeros.length === 0) {
+        els.nearZeroList.innerHTML = '<div class="note">No near-zero occurrences found (all common letters appear at ≥10% of expected rate)</div>';
+      }
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      els.nearZeroMeta.innerHTML = `<strong>${nearZeros.length}</strong> letter-position pairs at <10% of expected rate. <strong>Direction:</strong> ${directionLabel}. Only letters with baseline ≥1% shown`;
+    }
+
+    const VOWELS = ["a", "e", "i", "o", "u"];
+
+    function renderVowelChart(dataset) {
+      const svg = els.vowelChart;
+      const w = 850;
+      const h = 200;
+      const pad = { top: 20, right: 20, bottom: 28, left: 50 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+
+      const vowelDensities = dataset.positions.map((pos) => {
+        return VOWELS.reduce((sum, v) => sum + (pos.probs[v] || 0), 0);
+      });
+
+      const totalWeight = dataset.positions.reduce((sum, pos) => sum + pos.total, 0);
+      const avgDensity = dataset.positions.reduce((sum, pos, i) => sum + vowelDensities[i] * pos.total, 0) / totalWeight;
+
+      const xStep = vowelDensities.length > 1 ? chartW / (vowelDensities.length - 1) : chartW;
+      const yScale = (value) => pad.top + chartH - (value / 1) * chartH;
+
+      let linePath = "";
+      vowelDensities.forEach((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        linePath += `${index === 0 ? "M" : "L"}${x} ${y} `;
+      });
+
+      const avgY = yScale(avgDensity);
+
+      const gridLines = [0.8, 0.6, 0.4, 0.2].map((ratio) => {
+        const y = yScale(ratio);
+        return `<line class="grid-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${y}" y2="${y}" />
+                <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${Math.round(ratio * 100)}%</text>`;
+      });
+
+      const xLabels = vowelDensities.map((_, index) => {
+        const pos = index + 1;
+        if (pos === 1 || pos === vowelDensities.length || pos % 5 === 0) {
+          const x = pad.left + index * xStep;
+          return `<text x="${x}" y="${h - 10}" text-anchor="middle">${pos}</text>`;
+        }
+        return "";
+      });
+
+      const dots = vowelDensities.map((value, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(value);
+        const deviation = value - avgDensity;
+        const isSpike = Math.abs(deviation) > 0.1;
+        return `<circle class="dot${isSpike ? " spike" : ""}" cx="${x}" cy="${y}" r="3" data-pos="${index + 1}" data-density="${value}" data-total="${dataset.positions[index].total}" data-deviation="${deviation}"></circle>`;
+      });
+
+      svg.innerHTML = `
+        <g>
+          ${gridLines.join("")}
+          <line class="line-muted" x1="${pad.left}" x2="${pad.left + chartW}" y1="${avgY}" y2="${avgY}"></line>
+          <line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${pad.top + chartH}" y2="${pad.top + chartH}"></line>
+          <path class="line" d="${linePath}"></path>
+          ${dots.join("")}
+          ${xLabels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".dot"), (el) => {
+        const pos = parseInt(el.dataset.pos, 10);
+        const density = parseFloat(el.dataset.density);
+        const total = parseInt(el.dataset.total, 10);
+        const deviation = parseFloat(el.dataset.deviation);
+        return `<strong>Position ${pos}</strong><br>Vowel density: ${formatPercent(density)}<br>vs average: ${formatPP(deviation * 100)}<br>Words: ${formatNumber(total)}`;
+      });
+
+      const reliableDensities = vowelDensities.map((d, i) => ({ density: d, index: i, total: dataset.positions[i].total }))
+        .filter((d) => d.total >= MIN_TOTAL_FOR_CLAIMS);
+      const highest = reliableDensities.length > 0 ? reliableDensities.reduce((a, b) => b.density > a.density ? b : a) : null;
+      const lowest = reliableDensities.length > 0 ? reliableDensities.reduce((a, b) => b.density < a.density ? b : a) : null;
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      let metaText = `<strong>Weighted avg:</strong> ${formatPercent(avgDensity)}.`;
+      if (highest) {
+        metaText += ` <strong>Highest</strong> (n≥${formatNumber(MIN_TOTAL_FOR_CLAIMS)}): position ${highest.index + 1} (${formatPercent(highest.density)}).`;
+      }
+      if (lowest) {
+        metaText += ` <strong>Lowest:</strong> position ${lowest.index + 1} (${formatPercent(lowest.density)}).`;
+      }
+      metaText += ` <strong>Direction:</strong> ${directionLabel}`;
+      els.vowelMeta.innerHTML = metaText;
+    }
+
+    function renderConcentrationChart(dataset) {
+      const svg = els.concentrationChart;
+      const w = 850;
+      const h = 200;
+      const pad = { top: 20, right: 20, bottom: 28, left: 50 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+
+      const concentrations = dataset.positions.map((pos) => {
+        const sorted = ALPHABET.map((l) => pos.probs[l] || 0).sort((a, b) => b - a);
+        return {
+          top3: sorted[0] + sorted[1] + sorted[2],
+          top1: sorted[0],
+          letters: ALPHABET.map((l, i) => ({ letter: l, prob: pos.probs[l] || 0 }))
+            .sort((a, b) => b.prob - a.prob)
+            .slice(0, 3)
+            .map((x) => x.letter.toUpperCase())
+            .join(", "),
+        };
+      });
+
+      const top3Values = concentrations.map((c) => c.top3);
+      const totalWeight = dataset.positions.reduce((sum, pos) => sum + pos.total, 0);
+      const avgConcentration = dataset.positions.reduce((sum, pos, i) => sum + top3Values[i] * pos.total, 0) / totalWeight;
+
+      const xStep = concentrations.length > 1 ? chartW / (concentrations.length - 1) : chartW;
+      const yScale = (value) => pad.top + chartH - (value / 1) * chartH;
+
+      let linePath = "";
+      concentrations.forEach((c, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(c.top3);
+        linePath += `${index === 0 ? "M" : "L"}${x} ${y} `;
+      });
+
+      const avgY = yScale(avgConcentration);
+
+      const gridLines = [0.8, 0.6, 0.4, 0.2].map((ratio) => {
+        const y = yScale(ratio);
+        return `<line class="grid-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${y}" y2="${y}" />
+                <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${Math.round(ratio * 100)}%</text>`;
+      });
+
+      const xLabels = concentrations.map((_, index) => {
+        const pos = index + 1;
+        if (pos === 1 || pos === concentrations.length || pos % 5 === 0) {
+          const x = pad.left + index * xStep;
+          return `<text x="${x}" y="${h - 10}" text-anchor="middle">${pos}</text>`;
+        }
+        return "";
+      });
+
+      const dots = concentrations.map((c, index) => {
+        const x = pad.left + index * xStep;
+        const y = yScale(c.top3);
+        return `<circle class="dot" cx="${x}" cy="${y}" r="3" data-pos="${index + 1}" data-top3="${c.top3}" data-top1="${c.top1}" data-letters="${c.letters}" data-total="${dataset.positions[index].total}"></circle>`;
+      });
+
+      svg.innerHTML = `
+        <g>
+          ${gridLines.join("")}
+          <line class="line-muted" x1="${pad.left}" x2="${pad.left + chartW}" y1="${avgY}" y2="${avgY}"></line>
+          <line class="axis-line" x1="${pad.left}" x2="${pad.left + chartW}" y1="${pad.top + chartH}" y2="${pad.top + chartH}"></line>
+          <path class="line" d="${linePath}"></path>
+          ${dots.join("")}
+          ${xLabels.join("")}
+        </g>
+      `;
+
+      attachTooltip(svg.querySelectorAll(".dot"), (el) => {
+        const pos = parseInt(el.dataset.pos, 10);
+        const top3 = parseFloat(el.dataset.top3);
+        const top1 = parseFloat(el.dataset.top1);
+        const letters = el.dataset.letters;
+        const total = parseInt(el.dataset.total, 10);
+        return `<strong>Position ${pos}</strong><br>Top 3: ${letters}<br>Combined: ${formatPercent(top3)}<br>#1 alone: ${formatPercent(top1)}<br>Words: ${formatNumber(total)}`;
+      });
+
+      const reliableConcentrations = concentrations.map((c, i) => ({ ...c, index: i, total: dataset.positions[i].total }))
+        .filter((c) => c.total >= MIN_TOTAL_FOR_CLAIMS);
+      const mostConcentrated = reliableConcentrations.length > 0 ? reliableConcentrations.reduce((a, b) => b.top3 > a.top3 ? b : a) : null;
+      const mostDiverse = reliableConcentrations.length > 0 ? reliableConcentrations.reduce((a, b) => b.top3 < a.top3 ? b : a) : null;
+
+      const directionLabel = state.direction === "end" ? "end" : "start";
+      let metaText = `<strong>Weighted avg:</strong> ${formatPercent(avgConcentration)}.`;
+      if (mostConcentrated) {
+        metaText += ` <strong>Most concentrated</strong> (n≥${formatNumber(MIN_TOTAL_FOR_CLAIMS)}): position ${mostConcentrated.index + 1} (${formatPercent(mostConcentrated.top3)} — ${mostConcentrated.letters}).`;
+      }
+      if (mostDiverse) {
+        metaText += ` <strong>Most diverse:</strong> position ${mostDiverse.index + 1} (${formatPercent(mostDiverse.top3)}).`;
+      }
+      metaText += ` <strong>Direction:</strong> ${directionLabel}`;
+      els.concentrationMeta.innerHTML = metaText;
+    }
+
+    function attachTooltip(elements, formatter) {
+      elements.forEach((el) => {
+        el.addEventListener("mouseenter", (event) => {
+          els.tooltip.innerHTML = formatter(el);
+          els.tooltip.classList.add("show");
+          positionTooltip(event);
+        });
+        el.addEventListener("mousemove", positionTooltip);
+        el.addEventListener("mouseleave", () => {
+          els.tooltip.classList.remove("show");
+        });
+      });
+    }
+
+    function positionTooltip(event) {
+      const offset = 12;
+      els.tooltip.style.left = `${event.clientX + offset}px`;
+      els.tooltip.style.top = `${event.clientY + offset}px`;
+    }
+
+    function renderAll() {
+      const dataset = getDataset();
+      if (!dataset) return;
+
+      updateHeadlineStats(dataset);
+      renderCoverageChart(dataset);
+      renderPositionChart(dataset);
+      renderLetterChart(dataset);
+      renderSpecificity(dataset);
+      renderReliability(dataset);
+      renderEntropyChart(dataset);
+      renderZScores(dataset);
+      renderNearZero(dataset);
+      renderVowelChart(dataset);
+      renderConcentrationChart(dataset);
+
+      const pos = dataset.positions[state.position - 1];
+      if (pos) {
+        els.positionReadout.textContent = `Position ${state.position}`;
+        els.positionDenom.textContent = `n=${formatNumber(pos.total)}`;
+      }
+    }
+
+    function init() {
+      els.startFileBtn.addEventListener("click", () => els.startFile.click());
+      els.endFileBtn.addEventListener("click", () => els.endFile.click());
+
+      els.startFile.addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (file) loadCsvFromFile(file, "start");
+      });
+      els.endFile.addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (file) loadCsvFromFile(file, "end");
+      });
+
+      els.positionRange.addEventListener("input", (event) => {
+        state.position = parseInt(event.target.value, 10);
+        renderAll();
+      });
+
+      els.letterSelect.addEventListener("change", (event) => {
+        state.letter = event.target.value;
+        renderAll();
+      });
+
+      els.metricToggle.addEventListener("click", (event) => {
+        if (event.target.tagName !== "BUTTON") return;
+        const metric = event.target.getAttribute("data-metric");
+        if (!metric) return;
+        state.metric = metric;
+        setActiveSegment(els.metricToggle, metric, "data-metric");
+        renderAll();
+      });
+
+      els.directionToggle.addEventListener("click", (event) => {
+        if (event.target.tagName !== "BUTTON") return;
+        if (event.target.disabled) return;
+        const dir = event.target.getAttribute("data-dir");
+        if (!dir) return;
+        state.direction = dir;
+        setActiveSegment(els.directionToggle, dir, "data-dir");
+        syncControls();
+        renderAll();
+      });
+
+      window.addEventListener("resize", () => {
+        renderAll();
+      });
+
+      loadCsvFromUrl("start.csv", "start");
+      loadCsvFromUrl("end.csv", "end");
+    }
+
+    init();
+  </script>
+  <script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+  };
+  </script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</body>
+</html>
